@@ -1,0 +1,39 @@
+name: Release
+
+# Builds the PDF and ePub and attaches them to a GitHub Release
+# whenever a tag is pushed (e.g. v1.0.0).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      - name: Install ironpress
+        run: cargo install ironpress --locked --root "$HOME/.local"
+      - name: Put ironpress on PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build PDF
+        run: _publishing/build.sh pdf _book.pdf
+
+      - name: Build ePub
+        run: _publishing/build-epub.sh _book.epub
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" _book.pdf _book.epub \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

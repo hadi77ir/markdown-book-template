@@ -1,0 +1,15 @@
+# Build artifacts
+_publishing/dist/
+_publishing/site/
+_site/
+_book.pdf
+_book.epub
+
+# Node (VitePress)
+node_modules/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp

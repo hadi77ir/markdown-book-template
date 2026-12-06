@@ -1,0 +1,57 @@
+# 00 — START HERE
+
+This repository is a **template** for a Markdown-first book with three
+automated outputs:
+
+| Output | Tool | Triggered by |
+|--------|------|--------------|
+| Website | VitePress | push to `master` → `gh-pages` branch |
+| PDF | ironpress | push of a `v*` tag → GitHub Release |
+| ePub | Pandoc | push of a `v*` tag → GitHub Release |
+
+## Setup checklist
+
+1. **Fill in the placeholders.** Every `{{PLACEHOLDER}}` in the repository
+   must be replaced. Find them all with:
+   ```shell
+   grep -rn "{{" --exclude-dir=node_modules .
+   ```
+   Placeholders: `{{BOOK TITLE}}`, `{{BOOK SUBTITLE}}`, `{{AUTHOR FULL
+   NAME}}`, `{{GITHUB_USERNAME}}`, `{{REPO_NAME}}`, `{{YEAR}}`,
+   `{{LICENSE NAME}}`, `{{ONE-PARAGRAPH DESCRIPTION OF THE BOOK}}`,
+   `{{ONE-LINE TAGLINE}}`, and the citation fields.
+
+2. **Replace the cover.** `src/assets/cover.png` is a generated placeholder.
+   Use anything roughly 600×900 or larger; it is used by the PDF title page
+   and the ePub cover.
+
+3. **Write the book.** See `_publishing/README.md` for the source layout and
+   `_publishing/syntax.md` for the allowed Markdown extensions. Structure:
+   ```
+   src/
+   ├── index.md                 # website home page (website-only)
+   ├── frontmatter/             # preface, acknowledgments, ...
+   ├── chapters/
+   │   └── NN-chapter-name/     # one directory per chapter
+   │       ├── 00-....md        # chapter opening article (# heading)
+   │       └── 01-....md        # further articles (## headings)
+   ├── backmatter/              # glossary, appendices, ...
+   └── assets/                  # images, referenced relatively
+   ```
+
+4. **Test the builds locally** (needs `cargo install ironpress --locked`,
+   Pandoc, and Node.js 18+):
+   ```shell
+   cd _publishing
+   ./build.sh pdf && ./build-epub.sh && ./build-web.sh
+   ```
+
+5. **Update `LICENSE`, `CLA.md`, and `CONTRIBUTING.md`** if the defaults do
+   not fit your project.
+
+6. **Enable GitHub Pages** with "Deploy from a branch" *not* needed — the
+   workflow pushes the built site to the orphan `gh-pages` branch itself;
+   point Pages at that branch, or leave it: the workflow works either way.
+
+7. **Cut a release** with `git tag v0.1.0 && git push --tags` to get your
+   first PDF and ePub on a GitHub Release.

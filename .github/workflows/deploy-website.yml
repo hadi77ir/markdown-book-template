@@ -1,0 +1,42 @@
+name: Deploy website
+
+# Builds the VitePress site and force-pushes it to the orphan gh-pages
+# branch, which therefore has a completely separate commit graph from
+# master (single-commit history, no shared ancestry).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build website
+        run: _publishing/build-web.sh _site
+
+      - name: Publish to gh-pages (orphan branch)
+        run: |
+          cd _site
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy website $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push --force "$PAGES_URL" gh-pages
+        env:
+          PAGES_URL: "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"

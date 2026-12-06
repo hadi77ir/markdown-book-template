@@ -1,0 +1,33 @@
+/* ePub stylesheet: mirrors the PDF look (sans headings, mono code). */
+
+body {
+  font-family: serif;
+  line-height: 1.5;
+  margin: 1em;
+}
+
+h1, h2, h3, h4 {
+  font-family: sans-serif;
+  line-height: 1.2;
+}
+
+code, pre, kbd, samp {
+  font-family: "Fira Code", "DejaVu Sans Mono", monospace;
+  font-size: 0.9em;
+}
+
+pre {
+  background: #f6f6f6;
+  padding: 0.5em;
+  overflow-x: auto;
+}
+
+blockquote {
+  color: #444;
+  border-left: 2px solid #ccc;
+  padding-left: 1em;
+}
+
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #999; padding: 0.3em 0.5em; }
+th { background: #f0f0f0; }

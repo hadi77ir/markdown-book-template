@@ -15,17 +15,25 @@
 <div class="page-break"></div>
 
 <style>
-@font-face { font-family: CMUSansSerif; src: url("cmunss.ttf"); }
+/* NOTE: ironpress embeds a family as Type 3 (blurry) unless every weight
+   used gets its own @font-face declaration. Keep the weight/style pairs. */
+@font-face { font-family: CMUSerif; src: url("cmunrm.ttf"); }
+@font-face { font-family: CMUSerif; src: url("cmunbx.ttf"); font-weight: bold; }
+@font-face { font-family: CMUSerif; src: url("cmunti.ttf"); font-style: italic; }
+@font-face { font-family: CMUSerif; src: url("cmunbi.ttf"); font-weight: bold; font-style: italic; }
+@font-face { font-family: CMUSans; src: url("cmunss.ttf"); }
+@font-face { font-family: CMUSans; src: url("cmunsx.ttf"); font-weight: bold; }
 @font-face { font-family: FiraCode; src: url("FiraCode-Regular.ttf"); }
+@font-face { font-family: FiraCode; src: url("FiraCode-Bold.ttf"); font-weight: bold; }
 
 body {
-  font-family: "Liberation Serif", "Times New Roman", serif;
+  font-family: CMUSerif, serif;
   font-size: 11pt;
   line-height: 1.45;
 }
 
 h1, h2, h3, h4 {
-  font-family: CMUSansSerif, sans-serif;
+  font-family: CMUSans, sans-serif;
   line-height: 1.2;
 }
 

@@ -10,7 +10,7 @@ mkdir -p dist
 # ironpress resolves <img src> relative to --base-path with no ".." support,
 # so stage the cover next to the build inputs.
 cp ../src/assets/cover.png dist/cover.png
-cp assets/cmunss.ttf assets/FiraCode-Regular.ttf dist/
+cp assets/cmunrm.ttf assets/cmunbx.ttf assets/cmunti.ttf assets/cmunbi.ttf assets/cmunss.ttf assets/cmunsx.ttf assets/FiraCode-Regular.ttf assets/FiraCode-Bold.ttf dist/
 
 # Source order: frontmatter/*.md, then chapters/<NN-name>/*.md (dirs sorted,
 # files sorted within each chapter dir), then backmatter/*.md.

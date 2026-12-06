@@ -29,14 +29,15 @@ automated outputs:
    `_publishing/syntax.md` for the allowed Markdown extensions. Structure:
    ```
    src/
-   ├── index.md                 # website home page (website-only)
-   ├── frontmatter/             # preface, acknowledgments, ...
-   ├── chapters/
+   ├── 01-frontmatter/          # preface, acknowledgments, ...
+   ├── 02-chapters/
    │   └── NN-chapter-name/     # one directory per chapter
    │       ├── 00-....md        # chapter opening article (# heading)
    │       └── 01-....md        # further articles (## headings)
-   ├── backmatter/              # glossary, appendices, ...
-   └── assets/                  # images, referenced relatively
+   ├── 03-backmatter/           # glossary.md, ... and appendices
+   │   └── aNN-title-slug.md    # appendix articles (a01-, a02-, ...)
+   ├── web/                     # website-only pages (index.md = site home)
+   └── assets/                  # cover.png and images
    ```
 
 4. **Test the builds locally** (needs `cargo install ironpress --locked`,

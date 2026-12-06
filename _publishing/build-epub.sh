@@ -1,27 +1,45 @@
 #!/usr/bin/env bash
-# Build the ePub from src/ with Pandoc.
-# Usage: _publishing/build.sh epub [output.epub]
+# Build the ePub from src/ — pure Node, no Pandoc.
+# Reuses build-book.mjs (callouts + mermaid expansion) and assembles the
+# EPUB 3 package by hand (it is just a zip of xhtml + metadata).
+# Usage: _publishing/build-epub.sh [output.epub]
 set -euo pipefail
 cd "$(dirname "$0")"
 
-OUT="${2:-dist/book.epub}"
+OUT="${1:-dist/book.epub}"
 mkdir -p dist
 
-pandoc \
-  --from=markdown-smart-raw_html \
-  --to=epub3 \
-  --standalone \
-  --toc --toc-depth=2 \
-  --metadata title="{{BOOK TITLE}}" \
-  --metadata author="{{AUTHOR FULL NAME}}" \
-  --metadata date="2026" \
-  --metadata lang="en-US" \
-  --metadata rights="CC BY-NC-SA 4.0" \
-  --epub-cover-image=../src/assets/cover.png \
-  --css=assets/epub.css \
-  --output="$OUT" \
-  $(find ../src/frontmatter -maxdepth 1 -name '*.md' | sort) \
-  $(find ../src/chapters -mindepth 2 -name '*.md' | sort) \
-  $(find ../src/backmatter -maxdepth 1 -name '*.md' | sort)
+# 1. Concatenate sources in reading order
+{
+  for f in \
+    $(find ../src/01-frontmatter -maxdepth 1 -name '*.md' | sort) \
+    $(find ../src/02-chapters -mindepth 2 -name '*.md' | sort) \
+    $(find ../src/03-backmatter -maxdepth 1 -name '[!a]*.md' | sort) \
+    $(find ../src/03-backmatter -maxdepth 1 -name 'a[0-9][0-9]-*.md' | sort); do
+    cat "$f"
+    echo
+    echo
+  done
+} > dist/_body.md
 
+# 2. Expand callouts + mermaid -> HTML (shared with the PDF build)
+node build-book.mjs dist/_body.md dist/_body.html
+
+# 3. Split the HTML into one xhtml file per top-level <h1>/<h2> section,
+#    using the same marked pipeline for consistency.
+node epub-split.mjs dist/_body.html dist/_epub-parts
+
+# 4. Package as EPUB 3
+node epub-package.mjs \
+  --title "The Cookbook for Language Design" \
+  --author "Mohammad Hadi Hosseinpour" \
+  --date "2026" \
+  --lang "en-US" \
+  --rights "CC BY-NC-SA 4.0" \
+  --cover ../src/assets/cover.png \
+  --css assets/epub.css \
+  --parts dist/_epub-parts \
+  --out "$OUT"
+
+rm -rf dist/_epub-parts dist/_epub-diagrams dist/parts.json dist/*.stage dist/_body.md dist/_body.html
 echo "Built $OUT"

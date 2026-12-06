@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the PDF from src/ with ironpress (Markdown -> PDF, no LaTeX needed).
+# Build the PDF from src/ with ironpress (HTML -> PDF, no LaTeX needed).
+# Markdown is first expanded to HTML by build-book.mjs (callouts, mermaid).
 # Usage: _publishing/build.sh pdf [output.pdf]
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -7,21 +8,17 @@ cd "$(dirname "$0")"
 OUT="${2:-dist/book.pdf}"
 mkdir -p dist
 
-# ironpress resolves <img src> relative to --base-path with no ".." support,
-# so stage the cover next to the build inputs.
-cp ../src/assets/cover.png dist/cover.png
-cp assets/cmunrm.ttf assets/cmunbx.ttf assets/cmunti.ttf assets/cmunbi.ttf assets/cmunss.ttf assets/cmunsx.ttf assets/FiraCode-Regular.ttf assets/FiraCode-Bold.ttf dist/
-
-# Source order: frontmatter/*.md, then chapters/<NN-name>/*.md (dirs sorted,
-# files sorted within each chapter dir), then backmatter/*.md.
+# Source order: 01-frontmatter/*.md, then 02-chapters/<NN-name>/*.md (dirs
+# sorted, files sorted within each chapter dir), then 03-backmatter/*.md
+# (plain articles, then appendices a01-*, a02-*, ...).
 list_sources() {
-  find ../src/frontmatter -maxdepth 1 -name '*.md' | sort
-  find ../src/chapters -mindepth 2 -name '*.md' | sort
-  find ../src/backmatter -maxdepth 1 -name '*.md' | sort
+  find ../src/01-frontmatter -maxdepth 1 -name '*.md' | sort
+  find ../src/02-chapters -mindepth 2 -name '*.md' | sort
+  find ../src/03-backmatter -maxdepth 1 -name '[!a]*.md' | sort
+  find ../src/03-backmatter -maxdepth 1 -name 'a[0-9][0-9]-*.md' | sort
 }
 
-# 1. Collect sources with blank lines between files, so headings never glue
-#    to the previous file's last paragraph.
+# 0. Assemble raw Markdown (blank lines between files keep headings apart)
 {
   for f in $(list_sources); do
     cat "$f"
@@ -30,49 +27,67 @@ list_sources() {
   done
 } > dist/_body.md
 
-# 2. Table of contents: chapter files (NN-*.md) as top-level entries,
+# 0b. Expand callouts + mermaid -> HTML (vector SVG via data URIs)
+node build-book.mjs dist/_body.md dist/_body.html
+
+# 0c. The canonical combined Markdown of the book (release artifact).
+#     Gzipped and named after the book slug: dist/<slug>.md.gz
+SLUG="${BOOK_SLUG:-book}"
+gzip -9 -c dist/_body.md > "dist/${SLUG}.md.gz"
+
+# 1. Table of contents: chapter files (NN-*.md) as top-level entries,
 #    other files as second level. ironpress cannot produce page numbers
 #    (no two-pass renderer), so entries are internal links only.
 {
-  for d in $(find ../src/frontmatter ../src/chapters ../src/backmatter -mindepth 1 -maxdepth 2 -type d 2>/dev/null | sort); do
-    :
-  done
   for f in $(list_sources); do
     base=$(basename "$f" .md)
     text=$(grep -m1 '^# ' "$f" | sed 's/^# //' || true)
     [ -n "$text" ] || text=$(grep -m1 '^## ' "$f" | sed 's/^## //' || true)
     [ -n "$text" ] || text="$base"
+    anchor=$(echo "$text" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
     case "$f" in
-      */chapters/*/0[0-9]-*)
-        # first file of a chapter: top-level entry
-        printf '* [%s](#%s)\n' "$text" "$(echo "$text" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')" ;;
-      */chapters/*)
-        # subsequent article in a chapter: nested entry
-        printf '    * [%s](#%s)\n' "$text" "$(echo "$text" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')" ;;
+      */02-chapters/*/0[0-9]-*)
+        printf '* [%s](#%s)\n' "$text" "$anchor" ;;
+      */02-chapters/*)
+        printf '    * [%s](#%s)\n' "$text" "$anchor" ;;
+      */03-backmatter/a[0-9][0-9]-*)
+        printf '* [%s](#%s)\n' "$text" "$anchor" ;;
       *)
-        printf '* [%s](#%s)\n' "$text" "$(echo "$text" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')" ;;
+        printf '* [%s](#%s)\n' "$text" "$anchor" ;;
     esac
   done
 } > dist/_toc.md
 
-# 3. Assemble: cover + title page + TOC + body
+# 2. Assemble the final HTML document:
+#    cover + title page + TOC + body
 {
   cat assets/book-head.html
   echo
-  echo '# Table of Contents'
-  echo
-  cat dist/_toc.md
+  echo '<h1>Table of Contents</h1>'
+  node -e '
+    const { marked } = await import("marked")
+    const toc = (await import("node:fs")).readFileSync("dist/_toc.md", "utf8")
+    process.stdout.write(await marked.parse(toc))
+  ' --input-type=module
   echo
   echo '<div class="page-break"></div>'
-  echo
-  cat dist/_body.md
-} > dist/_book.md
+  cat dist/_body.html
+} > dist/_book.html
 
-# 4. Convert (fonts and images load via relative paths from --base-path)
+# 3. Convert. ironpress resolves relative <img src>/@font-face urls against
+#    --base-path with no ".." support, so stage the cover and fonts next to
+#    the build inputs.
+cp ../src/assets/cover.png dist/cover.png
+cp assets/cmunrm.ttf assets/cmunbx.ttf assets/cmunti.ttf assets/cmunbi.ttf \
+   assets/cmunss.ttf assets/cmunsx.ttf \
+   assets/FiraCode-Regular.ttf assets/FiraCode-Bold.ttf dist/
+
 ironpress --page-size a4 --margin 56 \
   --base-path dist \
   --footer '{page} / {pages}' \
-  dist/_book.md "$OUT"
+  dist/_book.html "$OUT"
 
-cp dist/_book.md dist/_book.keep.md 2>/dev/null; rm -f dist/_book.md dist/_body.md dist/_toc.md dist/cover.png
-echo "Built $OUT"
+rm -f dist/_book.html dist/_body.md dist/_body.html dist/_toc.md dist/cover.png \
+      dist/cmunrm.ttf dist/cmunbx.ttf dist/cmunti.ttf dist/cmunbi.ttf \
+      dist/cmunss.ttf dist/cmunsx.ttf dist/FiraCode-Regular.ttf dist/FiraCode-Bold.ttf
+echo "Built $OUT and dist/${SLUG}.md.gz"

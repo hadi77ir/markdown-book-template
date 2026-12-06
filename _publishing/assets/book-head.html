@@ -6,10 +6,10 @@
 </div>
 
 <div class="book-title">
-  <h1>{{BOOK TITLE}}</h1>
-  <p class="subtitle">{{BOOK SUBTITLE}}</p>
-  <p class="author">{{AUTHOR FULL NAME}}</p>
-  <p class="license">{{LICENSE NAME}} &middot; {{YEAR}}</p>
+  <h1>The Cookbook for Language Design</h1>
+  <p class="subtitle">A Catalog of Curated Language Features</p>
+  <p class="author">Mohammad Hadi Hosseinpour</p>
+  <p class="license">CC BY-NC-SA 4.0 &middot; 2026</p>
 </div>
 
 <div class="page-break"></div>
@@ -52,9 +52,33 @@ blockquote {
   padding-left: 12pt;
 }
 
-table { border-collapse: collapse; width: 100%; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.8em 0 0.8em 2em; /* left margin so the border is visible */
+}
 th, td { border: 0.5pt solid #999; padding: 3pt 6pt; }
 th { background: #f0f0f0; }
+
+/* GitHub-style callouts / admonitions */
+.callout {
+  border: 0.5pt solid #bbb;
+  border-left-width: 3pt;
+  border-radius: 3pt;
+  padding: 6pt 10pt;
+  margin: 1em 0 1em 2em;
+  background: #fafafa;
+}
+.callout-title { font-weight: bold; font-size: 0.9em; margin-bottom: 4pt; }
+.callout.note      { border-left-color: #0969da; background: #f0f6ff; }
+.callout.tip       { border-left-color: #1a7f37; background: #f2fbf5; }
+.callout.important { border-left-color: #8250df; background: #f8f2ff; }
+.callout.warning   { border-left-color: #bf8700; background: #fff9ec; }
+.callout.caution   { border-left-color: #cf222e; background: #fff3f2; }
+
+/* mermaid diagrams */
+.mermaid-diagram { text-align: center; margin: 1em 0; }
+.mermaid-diagram svg { max-width: 100%; height: auto; }
 
 .book-cover { text-align: center; margin-top: 15%; }
 .book-cover img { max-width: 60%; height: auto; }

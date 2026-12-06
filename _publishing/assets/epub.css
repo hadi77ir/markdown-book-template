@@ -1,4 +1,6 @@
-/* ePub stylesheet: mirrors the PDF look (sans headings, mono code). */
+/* ePub stylesheet: mirrors the PDF look (sans headings, mono code,
+   GitHub-style callouts). ePub readers apply their own defaults for many
+   things, but colors and borders survive most of them. */
 
 body {
   font-family: serif;
@@ -28,6 +30,26 @@ blockquote {
   padding-left: 1em;
 }
 
-table { border-collapse: collapse; width: 100%; }
+table { border-collapse: collapse; width: 100%; margin: 0.8em 0 0.8em 2em; }
 th, td { border: 1px solid #999; padding: 0.3em 0.5em; }
 th { background: #f0f0f0; }
+
+/* GitHub-style callouts / admonitions */
+.callout {
+  border: 1px solid #bbb;
+  border-left-width: 4px;
+  border-radius: 4px;
+  padding: 0.5em 0.8em;
+  margin: 1em 0 1em 2em;
+  background: #fafafa;
+}
+.callout-title { font-weight: bold; font-size: 0.9em; margin-bottom: 0.3em; }
+.callout.note      { border-left-color: #0969da; background: #f0f6ff; }
+.callout.tip       { border-left-color: #1a7f37; background: #f2fbf5; }
+.callout.important { border-left-color: #8250df; background: #f8f2ff; }
+.callout.warning   { border-left-color: #bf8700; background: #fff9ec; }
+.callout.caution   { border-left-color: #cf222e; background: #fff3f2; }
+
+/* mermaid diagrams */
+.mermaid-diagram { text-align: center; margin: 1em 0; }
+.mermaid-diagram img { max-width: 100%; height: auto; }

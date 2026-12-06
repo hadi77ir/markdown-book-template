@@ -1,0 +1,10 @@
+{
+  "name": "cookbook-publishing",
+  "private": true,
+  "type": "module",
+  "description": "Markdown expansion (callouts, mermaid) for the book build",
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^11.4.2",
+    "marked": "^15.0.0"
+  }
+}

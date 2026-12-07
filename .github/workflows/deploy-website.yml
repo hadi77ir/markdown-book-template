@@ -30,11 +30,10 @@ jobs:
           node-version: 20
 
       - name: Build website
-        # The site is served from a subdirectory on GitHub Pages project
-        # sites: https://<user>.github.io/<repo>/. VitePress needs base set
-        # to that path; slug comes from site-config.json.
+        # VitePress' base (the subdirectory the site is served from) comes
+        # from site-config.json; the env var can still override it.
         env:
-          BASE: "/$(python3 -c 'import json;print(json.load(open("_publishing/site-config.json"))["slug"])')/"
+          BASE: "$(python3 -c 'import json;print(json.load(open("_publishing/site-config.json")).get("base", "/"))')"
         run: _publishing/build-web.sh _site
 
       - name: Publish to gh-pages (orphan graph, cumulative history)

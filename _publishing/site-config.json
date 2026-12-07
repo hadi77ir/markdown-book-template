@@ -9,6 +9,7 @@
   "license": "{{LICENSE}}",
   "repo": "https://github.com/{{GITHUB_USERNAME}}/{{REPO_NAME}}",
   "slug": "{{REPO_NAME}}",
+  "base": "/{{REPO_NAME}}/",
   "footer": {
     "message": "Released under {{LICENSE}}.",
     "copyright": "Copyright © {{YEAR}} {{AUTHOR_NAME}}"

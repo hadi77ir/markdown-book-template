@@ -9,13 +9,12 @@ cd "$(dirname "$0")"
 OUT="${1:-dist/web}"
 mkdir -p dist site/.vitepress
 
-# Subdirectory support: a GitHub Pages *project* site is served from
-# /<repo-name>/, so VitePress' `base` must match or every absolute link and
-# asset breaks. The deploy workflow sets BASE explicitly; for local builds we
-# derive it from the repo directory name. Set BASE=/ to build for a custom
-# domain served from the root.
-REPO_NAME="$(basename "$(cd .. && pwd)")"
-BASE="${BASE:-/$REPO_NAME/}"
+# Subdirectory support: VitePress' `base` must match where the site is
+# served from, or every absolute link and asset breaks. The base comes from
+# site-config.json ("base") — separate from "slug" (the release artifact
+# name), so a site can live at a custom domain root ("base": "/") while
+# releases keep the repo slug. Env BASE overrides for one-off builds.
+BASE="${BASE:-$(python3 -c "import json;print(json.load(open('site-config.json')).get('base', '/'))")}"
 
 # VitePress project = minimal scaffold + a *copy* of the sources, so the
 # website and the print builds share the exact same Markdown.

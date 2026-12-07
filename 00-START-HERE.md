@@ -18,9 +18,12 @@ automated outputs:
    ```
    The main ones live in `_publishing/site-config.json` (book title,
    subtitle, description, tagline, author, year, license, GitHub repo/URL,
-   release slug, footer) — that file is the single source of truth for all
-   three outputs. The rest are `{{GITHUB_USERNAME}}`, `{{REPO_NAME}}`,
-   `{{YEAR}}`, `{{LICENSE NAME}}`, and the citation fields in `README.md`.
+   release slug, website base path, footer) — that file is the single source
+   of truth for all three outputs. Note `base` (where the website is served
+   from, e.g. `/my-book/` or `/` for a custom domain) is independent of
+   `slug` (the release artifact name). The rest are `{{GITHUB_USERNAME}}`,
+   `{{REPO_NAME}}`, `{{YEAR}}`, `{{LICENSE NAME}}`, and the citation fields
+   in `README.md`.
 
 2. **Replace the cover.** `src/assets/cover.png` is a generated placeholder.
    Use anything roughly 600×900 or larger; it is used by the PDF title page

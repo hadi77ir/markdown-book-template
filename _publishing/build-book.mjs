@@ -7,16 +7,14 @@
 //         > Tip text
 //     Types: NOTE, TIP, IMPORTANT, WARNING, CAUTION
 //   - mermaid diagrams: ```mermaid fenced blocks are pre-rendered to SVG
-//     with @mermaid-js/mermaid-cli (system chromium), then embedded inline.
+//     in-process with isomorphic-mermaid (pure JS DOM, no browser/puppeteer),
+//     then embedded inline.
 //
 // Usage: node build-book.mjs <input.md> <output.html>
 
 import { marked } from 'marked'
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { JSDOM } from 'jsdom'
 
 const [, , inFile, outFile] = process.argv
 if (!inFile || !outFile) {
@@ -26,53 +24,67 @@ if (!inFile || !outFile) {
 
 const CALLTYPES = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION']
 
-// --- mermaid: collect, render to SVG via mermaid-cli -------------------------
+// --- mermaid: render to SVG in-process (no browser) --------------------------
+// mermaid.render needs a few browser globals that isomorphic-mermaid's
+// bundled DOM doesn't provide; a minimal jsdom covers them.
+const dom = new JSDOM('<!doctype html><html><body></body></html>')
+globalThis.window ??= dom.window
+globalThis.document ??= dom.window.document
+globalThis.CSSStyleSheet ??= dom.window.CSSStyleSheet ?? class { replaceSync() {} insertRule() {} deleteRule() {} }
+
+const { default: mermaid } = await import('isomorphic-mermaid')
+mermaid.initialize({
+  startOnLoad: false,
+  // Diagram sources are trusted (they come from the book's own Markdown),
+  // and loose mode keeps <br>/HTML labels working inside nodes.
+  securityLevel: 'loose',
+  // Force the light "base" theme with an explicit palette: mermaid's dark
+  // theme (and transparent backgrounds) render as solid black downstream.
+  theme: 'base',
+  themeVariables: {
+    background: '#ffffff',
+    primaryColor: '#e8f0fe',
+    primaryBorderColor: '#336699',
+    primaryTextColor: '#1a1a1a',
+    lineColor: '#336699',
+    fontSize: '14px',
+  },
+})
+
 const mermaidBlocks = []
 let mermaidIndex = 0
 
-function renderMermaid(src) {
-  const dir = mkdtempSync(join(tmpdir(), 'mmd-'))
-  const mmdFile = join(dir, `d${mermaidIndex++}.mmd`)
-  const svgFile = join(dir, `d${mermaidIndex}.svg`)
-  // Force the light "base" theme with an explicit palette: mermaid's dark
-  // theme (and transparent backgrounds) render as solid black downstream.
-  const themed = `%%{init: {"theme": "base", "themeVariables": {
-    "background": "#ffffff",
-    "primaryColor": "#e8f0fe",
-    "primaryBorderColor": "#336699",
-    "primaryTextColor": "#1a1a1a",
-    "lineColor": "#336699",
-    "fontSize": "14px"
-  }}}%%\n${src}`
-  writeFileSync(mmdFile, themed)
+async function renderMermaid(src) {
+  const id = `book-diagram-${mermaidIndex++}`
   try {
-    execFileSync('npx', ['mmdc', '-i', mmdFile, '-o', svgFile,
-      '-p', fileURLToPath(new URL('./mermaid-puppeteer.json', import.meta.url)),
-      '-b', 'white', '-q'],
-      { stdio: ['ignore', 'ignore', 'pipe'], timeout: 120_000 })
+    // mermaid.render returns a Promise<{svg, bindFunctions}>.
+    const result = mermaid.render(id, src)
+    const svg = typeof result?.then === 'function'
+      ? (await result).svg
+      : result.svg
+    let svgOut = svg
+    // Extract the <style> block BEFORE stripping it: mermaid puts all node
+    // colors there (filled rects etc. rely on CSS classes). We keep the
+    // colors but drop the @font-face OFL license bloat.
+    const styleMatch = svgOut.match(/<style[^>]*>([\s\S]*?)<\/style>/)
+    const colors = styleMatch ? styleMatch[1] : ''
+    svgOut = svgOut.replace(/<metadata>[\s\S]*?<\/metadata>/g, '')
+    svgOut = svgOut.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')
+    // Re-emit only the color/background rules (no @font-face, no fonts).
+    const colorRules = colors
+      .split('}')
+      .map((r) => r.trim() + '}')
+      .filter((r) => /fill|stroke|color|background/i.test(r) && !/@font-face|font-family/i.test(r))
+      .join('\n')
+    svgOut = svgOut.replace(/^(<svg[^>]*>)/, `$1<style>${colorRules}</style>`)
+    // Embed as an SVG data URI in an <img>: ironpress renders this as vector
+    // output (verified). Inline <svg> markup is dropped by its sanitizer.
+    const b64 = Buffer.from(svgOut, 'utf8').toString('base64')
+    return `<div class="mermaid-diagram"><img src="data:image/svg+xml;base64,${b64}" alt="diagram"></div>`
   } catch (e) {
-    console.error(`mermaid render failed:\n${src}\n${e.stderr ?? e.message}`)
+    console.error(`mermaid render failed:\n${src}\n${e.message}`)
     return `<pre class="mermaid-error">[diagram failed to render]</pre>`
   }
-  let svg = readFileSync(svgFile, 'utf8')
-  // Extract the <style> block BEFORE stripping it: mermaid puts all node
-  // colors there (filled rects etc. rely on CSS classes). We keep the
-  // colors but drop the @font-face OFL license bloat.
-  const styleMatch = svg.match(/<style[^>]*>([\s\S]*?)<\/style>/)
-  const colors = styleMatch ? styleMatch[1] : ''
-  svg = svg.replace(/<metadata>[\s\S]*?<\/metadata>/g, '')
-  svg = svg.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')
-  // Re-emit only the color/background rules (no @font-face, no fonts).
-  const colorRules = colors
-    .split('}')
-    .map((r) => r.trim() + '}')
-    .filter((r) => /fill|stroke|color|background/i.test(r) && !/@font-face|font-family/i.test(r))
-    .join('\n')
-  svg = svg.replace(/^(<svg[^>]*>)/, `$1<style>${colorRules}</style>`)
-  // Embed as an SVG data URI in an <img>: ironpress renders this as vector
-  // output (verified). Inline <svg> markup is dropped by its sanitizer.
-  const b64 = Buffer.from(svg, 'utf8').toString('base64')
-  return `<div class="mermaid-diagram"><img src="data:image/svg+xml;base64,${b64}" alt="diagram"></div>`
 }
 
 // --- markdown -> html ---------------------------------------------------------
@@ -94,7 +106,14 @@ marked.use({
 let html = marked.parse(readFileSync(inFile, 'utf8'))
 
 // Render collected mermaid blocks into the placeholder positions.
-html = html.replace(/<!--MERMAID:(\d+)-->/g, (_, i) => renderMermaid(mermaidBlocks[+i]))
+// (Async: build-book.mjs is run as a script; wrap the tail in an IIFE.)
+async function renderAll() {
+  for (const m of html.matchAll(/<!--MERMAID:(\d+)-->/g)) {
+    const rendered = await renderMermaid(mermaidBlocks[+m[1]])
+    html = html.replace(m[0], () => rendered)
+  }
+}
+await renderAll()
 
 // --- callouts: > [!TYPE] ... -> <div class="callout type"> -------------------
 html = html.replace(

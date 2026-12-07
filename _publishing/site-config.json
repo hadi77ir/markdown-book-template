@@ -1,0 +1,16 @@
+{
+  "title": "{{BOOK_TITLE}}",
+  "subtitle": "{{BOOK_SUBTITLE}}",
+  "description": "{{BOOK_DESCRIPTION}}",
+  "tagline": "{{BOOK_TAGLINE}}",
+  "author": "{{AUTHOR_NAME}}",
+  "lang": "en-US",
+  "year": "{{YEAR}}",
+  "license": "{{LICENSE}}",
+  "repo": "https://github.com/{{GITHUB_USERNAME}}/{{REPO_NAME}}",
+  "slug": "{{REPO_NAME}}",
+  "footer": {
+    "message": "Released under {{LICENSE}}.",
+    "copyright": "Copyright © {{YEAR}} {{AUTHOR_NAME}}"
+  }
+}

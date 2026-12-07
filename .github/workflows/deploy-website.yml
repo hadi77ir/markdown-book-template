@@ -1,8 +1,11 @@
 name: Deploy website
 
-# Builds the VitePress site and force-pushes it to the orphan gh-pages
-# branch, which therefore has a completely separate commit graph from
-# master (single-commit history, no shared ancestry).
+# Builds the VitePress site and publishes it to the gh-pages branch.
+#
+# gh-pages is an ORPHAN GRAPH: it shares no history with master. But unlike
+# a force-push-every-time scheme, it is a real branch with cumulative
+# history: each deploy is a new commit whose parent is the previous deploy
+# commit on gh-pages. The first deploy creates the orphan root commit.
 
 on:
   push:
@@ -27,16 +30,55 @@ jobs:
           node-version: 20
 
       - name: Build website
+        # The site is served from a subdirectory on GitHub Pages project
+        # sites: https://<user>.github.io/<repo>/. VitePress needs base set
+        # to that path; slug comes from site-config.json.
+        env:
+          BASE: "/$(python3 -c 'import json;print(json.load(open("_publishing/site-config.json"))["slug"])')/"
         run: _publishing/build-web.sh _site
 
-      - name: Publish to gh-pages (orphan branch)
+      - name: Publish to gh-pages (orphan graph, cumulative history)
         run: |
-          cd _site
-          git init -b gh-pages
+          set -euo pipefail
+          URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+
+          # Fetch the existing gh-pages branch, if any.
+          if git ls-remote --exit-code --heads "$URL" gh-pages >/dev/null 2>&1; then
+            git fetch --depth=1 "$URL" gh-pages
+            BASE="FETCH_HEAD"
+          else
+            BASE=""
+          fi
+
+          # Build the deploy commit in a scratch worktree:
+          # - with a base: check out gh-pages, wipe tracked files, apply new build
+          # - without: start a fresh orphan root commit
+          WORK=$(mktemp -d)
+          cd "$WORK"
+          git init -q -b gh-pages .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -n "$BASE" ]; then
+            git fetch --depth=1 "$URL" gh-pages
+            git checkout -q -b gh-pages FETCH_HEAD
+            # Remove everything from the previous deploy (keep .git)
+            git rm -rq --ignore-unmatch . || true
+            find . -maxdepth 1 ! -name .git ! -name . -exec rm -rf {} +
+          fi
+
+          # Apply the fresh build
+          cp -r "$GITHUB_WORKSPACE/_site/." .
           git add -A
-          git commit -m "Deploy website $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          git push --force "$PAGES_URL" gh-pages
+
+          if git diff --cached --quiet; then
+            echo "No changes to deploy."
+            exit 0
+          fi
+
+          git commit -q -m "Deploy website $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # Normal push (fast-forward on top of the previous deploy commit);
+          # --force only if the remote moved under us.
+          git push "$URL" "HEAD:gh-pages" || git push --force-with-lease "$URL" "HEAD:gh-pages"
         env:
-          PAGES_URL: "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          GITHUB_WORKSPACE: ${{ github.workspace }}

@@ -35,8 +35,8 @@ cd _publishing
 
 Requirements: [`ironpress`](https://github.com/gastongouron/ironpress) (install
 with `cargo install ironpress --locked` or grab a prebuilt binary from its
-releases), Node.js 18+ (for mermaid diagrams also `chromium`), and
-`rsvg-convert` is not needed anymore (SVG data URIs go straight in).
+releases), and Node.js 18+. Mermaid diagrams are rendered in-process with
+`isomorphic-mermaid` (pure JS DOM — no browser or puppeteer needed).
 
 ## Source layout
 

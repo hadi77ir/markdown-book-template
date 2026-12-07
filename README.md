@@ -14,7 +14,7 @@ All build tooling lives in `_publishing/` (see [`_publishing/README.md`](./_publ
 git clone https://github.com/{{GITHUB_USERNAME}}/{{REPO_NAME}}
 cd {{REPO_NAME}}/_publishing
 ./build.sh pdf      # PDF via ironpress  -> dist/book.pdf
-./build-epub.sh     # ePub via Pandoc    -> dist/book.epub
+./build-epub.sh     # ePub via Node (no Pandoc) -> dist/book.epub
 ./build-web.sh      # Website via VitePress -> dist/web/
 ```
 

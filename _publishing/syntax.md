@@ -1,9 +1,9 @@
 # Markdown extensions used by this book's sources
 
 The book's sources are plain Markdown plus a small, deliberately limited set of
-extensions. Both build pipelines (Pandoc for PDF/ePub, VitePress for the website)
-are configured to understand exactly this set, so anything listed here works in
-every output format.
+extensions. All build pipelines (ironpress + marked for PDF, the Node ePub
+packager for ePub, VitePress for the website) are configured to understand
+exactly this set, so anything listed here works in every output format.
 
 ## Always allowed (vanilla Markdown + common extensions)
 

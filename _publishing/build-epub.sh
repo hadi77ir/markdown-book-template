@@ -9,6 +9,15 @@ cd "$(dirname "$0")"
 OUT="${1:-dist/book.epub}"
 mkdir -p dist
 
+# Book-wide metadata comes from site-config.json (single source of truth).
+eval "$(python3 - <<'PY'
+import json, shlex
+s = json.load(open('site-config.json'))
+for k in ('title', 'author', 'year', 'license', 'lang'):
+    print(f'{k.upper()}={shlex.quote(s[k])}')
+PY
+)"
+
 # 1. Concatenate sources in reading order
 {
   for f in \
@@ -31,11 +40,11 @@ node epub-split.mjs dist/_body.html dist/_epub-parts
 
 # 4. Package as EPUB 3
 node epub-package.mjs \
-  --title "The Cookbook for Language Design" \
-  --author "Mohammad Hadi Hosseinpour" \
-  --date "2026" \
-  --lang "en-US" \
-  --rights "CC BY-NC-SA 4.0" \
+  --title "$TITLE" \
+  --author "$AUTHOR" \
+  --date "$YEAR" \
+  --lang "$LANG" \
+  --rights "$LICENSE" \
   --cover ../src/assets/cover.png \
   --css assets/epub.css \
   --parts dist/_epub-parts \

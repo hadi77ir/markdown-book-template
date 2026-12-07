@@ -7,7 +7,7 @@ automated outputs:
 |--------|------|--------------|
 | Website | VitePress | push to `master` → `gh-pages` branch |
 | PDF | ironpress | push of a `v*` tag → GitHub Release |
-| ePub | Pandoc | push of a `v*` tag → GitHub Release |
+| ePub | hand-rolled Node packager (no Pandoc) | push of a `v*` tag → GitHub Release |
 
 ## Setup checklist
 
@@ -16,10 +16,11 @@ automated outputs:
    ```shell
    grep -rn "{{" --exclude-dir=node_modules .
    ```
-   Placeholders: `{{BOOK TITLE}}`, `{{BOOK SUBTITLE}}`, `{{AUTHOR FULL
-   NAME}}`, `{{GITHUB_USERNAME}}`, `{{REPO_NAME}}`, `{{YEAR}}`,
-   `{{LICENSE NAME}}`, `{{ONE-PARAGRAPH DESCRIPTION OF THE BOOK}}`,
-   `{{ONE-LINE TAGLINE}}`, and the citation fields.
+   The main ones live in `_publishing/site-config.json` (book title,
+   subtitle, description, tagline, author, year, license, GitHub repo/URL,
+   release slug, footer) — that file is the single source of truth for all
+   three outputs. The rest are `{{GITHUB_USERNAME}}`, `{{REPO_NAME}}`,
+   `{{YEAR}}`, `{{LICENSE NAME}}`, and the citation fields in `README.md`.
 
 2. **Replace the cover.** `src/assets/cover.png` is a generated placeholder.
    Use anything roughly 600×900 or larger; it is used by the PDF title page
@@ -40,8 +41,8 @@ automated outputs:
    └── assets/                  # cover.png and images
    ```
 
-4. **Test the builds locally** (needs `cargo install ironpress --locked`,
-   Pandoc, and Node.js 18+):
+4. **Test the builds locally** (needs `cargo install ironpress --locked`
+   and Node.js 18+; no Pandoc, no browser):
    ```shell
    cd _publishing
    ./build.sh pdf && ./build-epub.sh && ./build-web.sh

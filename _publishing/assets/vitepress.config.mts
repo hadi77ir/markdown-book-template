@@ -1,11 +1,16 @@
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+import { MERMAID_TOGGLE_CSS, mermaidWrapMarkdown } from './mermaid-toggle'
 import { readdirSync, existsSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url)) // site/.vitepress
 const src = join(here, '..', 'src')
+
+// All site-wide values come from site-config.json (copied next to this file
+// by build-web.sh) — nothing book-specific is hardcoded here.
+const site = JSON.parse(readFileSync(join(here, '..', 'site-config.json'), 'utf8'))
 
 function firstHeading(file: string): string | null {
   try {
@@ -65,21 +70,27 @@ function group(dirRel: string, label: string, urlPrefix: string) {
 
 export default withMermaid(
   defineConfig({
-    title: 'The Cookbook for Language Design',
-    description: 'A catalog of curated language features',
-    lang: 'en-US',
+    title: site.title,
+    description: site.description,
+    lang: site.lang,
     srcDir: 'src',
     base: '/',
     cleanUrls: true,
-    // ```mermaid blocks render as an actual diagram, with the source code
-    // available behind a "Show code" toggle (vitepress-plugin-mermaid).
-    mermaid: {
-      theme: 'default',
+    // ```mermaid blocks render as an actual diagram with a "Show code"
+    // toggle. The wrap happens at markdown-transform time:
+    // mermaidWrapMarkdown() wraps the plugin's <Mermaid> output in our
+    // <MermaidToggle> component (registered by the theme), which renders
+    // the diagram centered plus a <details> toggle with the source.
+    markdown: {
+      config: mermaidWrapMarkdown,
     },
+    head: [
+      ['style', {}, MERMAID_TOGGLE_CSS],
+    ],
     themeConfig: {
       nav: [
         { text: 'Home', link: '/' },
-        { text: 'GitHub', link: 'https://github.com/hadi77ir/cookbook-for-language-design' },
+        { text: 'GitHub', link: site.repo },
       ],
       sidebar: [
         group('01-frontmatter', 'Frontmatter', '/01-frontmatter'),
@@ -89,14 +100,11 @@ export default withMermaid(
       outline: { level: [2, 3], label: 'On this page' },
       docFooter: { prev: 'Previous', next: 'Next' },
       editLink: {
-        pattern: 'https://github.com/hadi77ir/cookbook-for-language-design/edit/master/src/:path',
+        pattern: `${site.repo}/edit/master/src/:path`,
         text: 'Suggest changes to this page',
       },
-      socialLinks: [{ icon: 'github', link: 'https://github.com/hadi77ir/cookbook-for-language-design' }],
-      footer: {
-        message: 'Released under CC BY-NC-SA 4.0.',
-        copyright: 'Copyright © 2026 Mohammad Hadi Hosseinpour',
-      },
+      socialLinks: [{ icon: 'github', link: site.repo }],
+      footer: site.footer,
     },
   })
 )

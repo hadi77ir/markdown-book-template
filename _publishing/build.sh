@@ -8,6 +8,15 @@ cd "$(dirname "$0")"
 OUT="${2:-dist/book.pdf}"
 mkdir -p dist
 
+# Book-wide metadata comes from site-config.json (single source of truth).
+eval "$(python3 - <<'PY'
+import json, shlex
+s = json.load(open('site-config.json'))
+for k in ('title', 'subtitle', 'author', 'year', 'license'):
+    print(f'{k.upper()}={shlex.quote(s[k])}')
+PY
+)"
+
 # Source order: 01-frontmatter/*.md, then 02-chapters/<NN-name>/*.md (dirs
 # sorted, files sorted within each chapter dir), then 03-backmatter/*.md
 # (plain articles, then appendices a01-*, a02-*, ...).
@@ -60,8 +69,20 @@ gzip -9 -c dist/_body.md > "dist/${SLUG}.md.gz"
 
 # 2. Assemble the final HTML document:
 #    cover + title page + TOC + body
+#    (title-page placeholders are filled from site-config.json)
+python3 - <<'PY' > dist/_head.html
+import json
+s = json.load(open('site-config.json'))
+head = open('assets/book-head.html').read()
+for k, v in [('{{title}}', s['title']), ('{{subtitle}}', s['subtitle']),
+             ('{{author}}', s['author']), ('{{license}}', s['license']),
+             ('{{year}}', s['year'])]:
+    head = head.replace(k, v)
+print(head)
+PY
+
 {
-  cat assets/book-head.html
+  cat dist/_head.html
   echo
   echo '<h1>Table of Contents</h1>'
   node -e '
@@ -87,7 +108,8 @@ ironpress --page-size a4 --margin 56 \
   --footer '{page} / {pages}' \
   dist/_book.html "$OUT"
 
-rm -f dist/_book.html dist/_body.md dist/_body.html dist/_toc.md dist/cover.png \
+cp dist/_book.html /tmp/bookcopy.html
+rm -f dist/_book.html dist/_head.html dist/_body.md dist/_body.html dist/_toc.md dist/cover.png \
       dist/cmunrm.ttf dist/cmunbx.ttf dist/cmunti.ttf dist/cmunbi.ttf \
       dist/cmunss.ttf dist/cmunsx.ttf dist/FiraCode-Regular.ttf dist/FiraCode-Bold.ttf
 echo "Built $OUT and dist/${SLUG}.md.gz"

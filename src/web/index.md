@@ -2,16 +2,16 @@
 layout: home
 
 hero:
-  name: The Cookbook for Language Design
-  text: A Catalog of Curated Language Features
-  tagline: How problems and cases of complexity are resolved through language design — and how each school of thought looks at them differently.
+  name: {{title}}
+  text: {{subtitle}}
+  tagline: {{tagline}}
   actions:
     - theme: brand
       text: Start Reading
-      link: /02-chapters/01-example-chapter/00-example-chapter
+      link: /02-chapters/01-introduction/00-introduction
     - theme: alt
       text: Contribute
-      link: https://github.com/hadi77ir/cookbook-for-language-design/blob/master/CONTRIBUTING.md
+      link: {{repo}}/blob/master/CONTRIBUTING.md
 
 features:
   - title: Curated, not exhaustive

@@ -8,7 +8,7 @@ You accept and agree to the following terms and conditions for Your present and 
 
 ## Definitions
 
-1. **Repository** shall mean the repository as a whole, or its files individually, currently available at `https://github.com/hadi77ir/cookbook-for-language-design`. The Repository may be relocated, transferred, or hosted at another address without requiring an amendment to this Agreement or further acceptance by You.
+1. **Repository** shall mean the repository as a whole, or its files individually, currently available at `https://github.com/{{GITHUB_USERNAME}}/{{REPO_NAME}}`. The Repository may be relocated, transferred, or hosted at another address without requiring an amendment to this Agreement or further acceptance by You.
 2. **Project** shall mean the project associated with the Repository, including its contents, documentation, generated or compiled outputs, and related materials.
 3. **Original Author** shall mean the original copyright owner who created the initial works of the Project and established its initial governance.
 4. **BDFL (Benevolent Dictator for Life)** shall mean the individual holding ultimate governing authority over the Project. The Original Author shall initially hold this office and shall constitute the Founding BDFL.
